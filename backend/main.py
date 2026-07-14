@@ -14,14 +14,17 @@ Main application entry point. Provides REST API endpoints for:
 import os
 import logging
 import random
+import re
+import time
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from dotenv import load_dotenv
 
 # Load .env file if present
@@ -39,6 +42,31 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
 logger = logging.getLogger("stadiumiq")
+
+# ---------------------------------------------------------------------------
+# Caching layer for resource efficiency
+# ---------------------------------------------------------------------------
+_crowd_cache = {"data": None, "expiry": 0.0}
+_sustain_cache = {"data": None, "expiry": 0.0}
+
+def get_cached_crowd_data() -> dict:
+    """Return cached crowd data if fresh (5 seconds), otherwise recalculate."""
+    now = time.time()
+    if _crowd_cache["data"] is None or now > _crowd_cache["expiry"]:
+        _crowd_cache["data"] = get_crowd_data()
+        _crowd_cache["expiry"] = now + 5.0
+    return _crowd_cache["data"]
+
+# ---------------------------------------------------------------------------
+# Input sanitization helper to prevent XSS
+# ---------------------------------------------------------------------------
+def sanitize_input(value: str) -> str:
+    """Remove HTML/script tags from input strings to prevent XSS injections."""
+    if not value:
+        return value
+    # Remove HTML tags
+    cleaned = re.sub(r"<[^>]*>", "", value)
+    return cleaned.strip()
 
 # ---------------------------------------------------------------------------
 # App setup
@@ -63,6 +91,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Enable Gzip compression for improved load speed and resource efficiency
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+# Security Headers Middleware
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
 
 # ---------------------------------------------------------------------------
 # Pydantic schemas
@@ -70,6 +111,11 @@ app.add_middleware(
 class ChatMessage(BaseModel):
     role: str = Field(..., description="'user' or 'assistant'")
     content: str = Field(..., description="Message text")
+
+    @field_validator("content")
+    @classmethod
+    def sanitize_content(cls, v: str) -> str:
+        return sanitize_input(v)
 
 
 class ChatRequest(BaseModel):
@@ -87,6 +133,11 @@ class ChatRequest(BaseModel):
         }
     )
 
+    @field_validator("message")
+    @classmethod
+    def sanitize_message(cls, v: str) -> str:
+        return sanitize_input(v)
+
 
 class NavigationRequest(BaseModel):
     from_location: str = Field(..., description="Starting location (e.g., 'Gate A')")
@@ -103,6 +154,11 @@ class NavigationRequest(BaseModel):
         }
     )
 
+    @field_validator("from_location", "to_location")
+    @classmethod
+    def sanitize_locations(cls, v: str) -> str:
+        return sanitize_input(v)
+
 
 class TranslateRequest(BaseModel):
     text: str = Field(..., description="Alert text to translate")
@@ -117,6 +173,12 @@ class TranslateRequest(BaseModel):
         }
     )
 
+    @field_validator("text", "target_language")
+    @classmethod
+    def sanitize_translation_fields(cls, v: str) -> str:
+        return sanitize_input(v)
+
+
 
 # ---------------------------------------------------------------------------
 # Navigation logic (AI-augmented with structured data)
@@ -130,7 +192,6 @@ GATE_TO_SECTIONS = {
 
 def _parse_section(to_location: str) -> Optional[int]:
     """Extract section number from location string."""
-    import re
     match = re.search(r'\b(\d{3})\b', to_location)
     if match:
         return int(match.group(1))
@@ -225,6 +286,14 @@ def get_sustainability_metrics() -> dict:
         "goal_2030_progress_pct": round(random.uniform(61, 74), 1),
     }
 
+def get_cached_sustainability_metrics() -> dict:
+    """Return cached sustainability metrics if fresh (5 seconds), otherwise recalculate."""
+    now = time.time()
+    if _sustain_cache["data"] is None or now > _sustain_cache["expiry"]:
+        _sustain_cache["data"] = get_sustainability_metrics()
+        _sustain_cache["expiry"] = now + 5.0
+    return _sustain_cache["data"]
+
 
 # ---------------------------------------------------------------------------
 # API Endpoints
@@ -287,7 +356,7 @@ async def crowd_data():
     Real-time crowd density data for all stadium zones.
     Simulated with realistic match-phase patterns.
     """
-    data = get_crowd_data()
+    data = get_cached_crowd_data()
     logger.info(
         f"Crowd data | phase={data['match_phase']} | "
         f"density={data['overall_density_pct']} | "
@@ -302,7 +371,7 @@ async def crowd_recommendation():
     AI-generated operational recommendation based on current crowd data.
     Combines simulated sensor data with Gemini analysis.
     """
-    crowd = get_crowd_data()
+    crowd = get_cached_crowd_data()
     service = get_gemini_service()
     recommendation = service.generate_crowd_recommendation(crowd)
 
@@ -369,7 +438,7 @@ async def translate_alert(request: TranslateRequest):
 @app.get("/api/sustainability", tags=["Sustainability"])
 async def sustainability():
     """Real-time sustainability metrics for the match day."""
-    metrics = get_sustainability_metrics()
+    metrics = get_cached_sustainability_metrics()
     return metrics
 
 
@@ -383,10 +452,10 @@ async def global_exception_handler(request: Request, exc: Exception):
         status_code=500,
         content={
             "error": "Internal server error",
-            "detail": str(exc),
             "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
         },
     )
+
 
 
 # ---------------------------------------------------------------------------

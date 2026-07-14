@@ -10,6 +10,13 @@ import os
 import logging
 from typing import List, Dict, Optional
 
+try:
+    import google.generativeai as genai
+    _GENAI_AVAILABLE = True
+except ImportError:
+    genai = None
+    _GENAI_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -144,18 +151,21 @@ class GeminiService:
 
     def _initialize_gemini(self) -> None:
         """Initialize the Gemini SDK."""
+        if not _GENAI_AVAILABLE:
+            logger.error("google-generativeai package not installed. Falling back to demo mode.")
+            self.demo_mode = True
+            return
+
         try:
-            import google.generativeai as genai
             genai.configure(api_key=self.api_key)
             self.model_name = "gemini-2.0-flash"
             self._genai = genai
             self._initialized = True
             logger.info(f"Gemini initialized with model: {self.model_name}")
-        except ImportError:
-            logger.error("google-generativeai package not installed. Falling back to demo mode.")
-            self.demo_mode = True
         except Exception as e:
             logger.error(f"Failed to initialize Gemini: {e}. Falling back to demo mode.")
+            self.demo_mode = True
+
             self.demo_mode = True
 
     def chat(
