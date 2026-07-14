@@ -1,0 +1,36 @@
+# Docker ignore — keep image lean
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Local env (never in image)
+.env
+*.env
+
+# Dev/test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+tests/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# README (not needed at runtime)
+README.md

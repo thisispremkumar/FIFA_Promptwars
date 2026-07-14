@@ -11,10 +11,16 @@
 // Configuration
 // ============================================================
 const CONFIG = {
-  API_BASE: 'http://localhost:8000/api',
-  CROWD_REFRESH_MS: 8000,   // Poll crowd data every 8 seconds
-  SUSTAIN_REFRESH_MS: 15000, // Poll sustainability every 15 seconds
-  RECO_REFRESH_MS: 20000,   // AI recommendation every 20 seconds
+  // Use relative /api when served from the same origin (Cloud Run)
+  // Fall back to localhost:8000 when opening index.html directly during local dev
+  API_BASE: (window.location.port === '' || window.location.port === '443' || window.location.port === '80')
+    ? '/api'
+    : window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1'
+      ? '/api'
+      : 'http://localhost:8000/api',
+  CROWD_REFRESH_MS: 8000,
+  SUSTAIN_REFRESH_MS: 15000,
+  RECO_REFRESH_MS: 20000,
 };
 
 // ============================================================
