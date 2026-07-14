@@ -147,7 +147,7 @@ class GeminiService:
         try:
             import google.generativeai as genai
             genai.configure(api_key=self.api_key)
-            self.model_name = "gemini-1.5-flash"
+            self.model_name = "gemini-2.0-flash"
             self._genai = genai
             self._initialized = True
             logger.info(f"Gemini initialized with model: {self.model_name}")
