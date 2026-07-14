@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- SEO Meta Tags -->
+  <title>StadiumIQ — GenAI Stadium Intelligence | FIFA World Cup 2026</title>
+  <meta name="description" content="StadiumIQ: AI-powered stadium operations platform for FIFA World Cup 2026. Real-time crowd management, multilingual fan assistance, smart navigation, and operational intelligence." />
+  <meta name="keywords" content="FIFA World Cup 2026, AI stadium, crowd management, navigation, multilingual, GenAI, soccer" />
+  <meta name="author" content="StadiumIQ" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="StadiumIQ — FIFA World Cup 2026 AI Platform" />
+  <meta property="og:description" content="GenAI-powered stadium intelligence for fans, organizers, staff, and accessibility users." />
+  <meta property="og:type" content="website" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Favicon (inline SVG data URI) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>" />
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- ============================================================
+       DEMO MODE BANNER
+       ============================================================ -->
+  <div id="demo-banner" class="demo-banner">
+    🎮 <strong>Demo Mode Active</strong> — AI responses are pre-generated.
+    Add your <code>GEMINI_API_KEY</code> to <code>.env</code> for live AI.
+    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a free key →</a>
+  </div>
+
+  <!-- ============================================================
+       HEADER
+       ============================================================ -->
+  <header class="header" role="banner">
+    <div class="header-inner">
+      <!-- Logo -->
+      <div class="logo-group">
+        <div class="logo-icon" aria-hidden="true">⚽</div>
+        <div class="logo-text">
+          <span class="logo-title">StadiumIQ</span>
+          <span class="logo-subtitle">FIFA World Cup 2026 · AI Operations</span>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="header-status" role="status" aria-live="polite">
+        <div class="status-dot" aria-hidden="true"></div>
+        <span id="live-time" aria-label="Current time">00:00:00</span>
+        &nbsp;·&nbsp;
+        <span class="live-badge" aria-label="Live system">LIVE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN LAYOUT
+       ============================================================ -->
+  <main class="main-layout" role="main">
+
+    <!-- ==========================================
+         LEFT SIDEBAR — Persona Switcher + Stats
+         ========================================== -->
+    <aside class="sidebar-left" aria-label="Persona selection and quick stats">
+
+      <!-- Persona Panel -->
+      <div class="persona-panel" role="navigation" aria-label="User persona selection">
+        <h3>Select Your Role</h3>
+
+        <button
+          class="persona-btn active"
+          data-persona="fan"
+          aria-pressed="true"
+          aria-label="Fan persona — match-day experience"
+          id="persona-fan"
+        >
+          <span class="persona-emoji" aria-hidden="true">⚽</span>
+          <div class="persona-info">
+            <span class="persona-name">Fan</span>
+            <span class="persona-desc">Match-day experience</span>
+          </div>
+        </button>
+
+        <button
+          class="persona-btn"
+          data-persona="organizer"
+          aria-pressed="false"
+          aria-label="Organizer persona — operations management"
+          id="persona-organizer"
+        >
+          <span class="persona-emoji" aria-hidden="true">📊</span>
+          <div class="persona-info">
+            <span class="persona-name">Organizer</span>
+            <span class="persona-desc">Operations management</span>
+          </div>
+        </button>
+
+        <button
+          class="persona-btn"
+          data-persona="staff"
+          aria-pressed="false"
+          aria-label="Staff persona — volunteer and venue staff"
+          id="persona-staff"
+        >
+          <span class="persona-emoji" aria-hidden="true">👷</span>
+          <div class="persona-info">
+            <span class="persona-name">Staff / Volunteer</span>
+            <span class="persona-desc">Field operations support</span>
+          </div>
+        </button>
+
+        <button
+          class="persona-btn"
+          data-persona="accessibility"
+          aria-pressed="false"
+          aria-label="Accessibility persona — inclusive services"
+          id="persona-accessibility"
+        >
+          <span class="persona-emoji" aria-hidden="true">♿</span>
+          <div class="persona-info">
+            <span class="persona-name">Accessibility</span>
+            <span class="persona-desc">Inclusive services</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="quick-stats" aria-label="Live stadium statistics">
+        <h3>Live Stats</h3>
+
+        <div class="stat-item">
+          <span class="stat-label">Occupancy</span>
+          <span class="stat-value" id="stat-occupancy">Loading…</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Capacity Used</span>
+          <span class="stat-value good" id="stat-capacity">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Match Phase</span>
+          <span class="stat-value" id="stat-phase">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Critical Zones</span>
+          <span class="stat-value good" id="stat-alerts">—</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ==========================================
+         CENTER PANEL — Chat + Navigation/Sustain Tabs
+         ========================================== -->
+    <section class="center-panel" aria-label="AI assistant and tools">
+
+      <!-- Chat Container -->
+      <div class="chat-container" role="region" aria-label="AI chat assistant">
+
+        <!-- Chat Header -->
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <div
+              class="chat-persona-badge"
+              id="chat-persona-badge"
+              aria-hidden="true"
+            >⚽</div>
+            <div>
+              <div class="chat-persona-name" id="chat-persona-name">Fan Assistant</div>
+              <div class="chat-persona-status">
+                <span aria-hidden="true">●</span> Online · Multilingual AI
+              </div>
+            </div>
+          </div>
+
+          <!-- Language hint -->
+          <div style="font-size:0.72rem; color:var(--text-muted)">
+            💬 Reply in any language
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div
+          class="chat-messages"
+          id="chat-messages"
+          role="log"
+          aria-live="polite"
+          aria-label="Chat messages"
+        >
+          <!-- Filled by JS -->
+        </div>
+
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typing-indicator" aria-label="AI is typing">
+          <div class="msg-avatar" aria-hidden="true">⚽</div>
+          <div class="typing-bubble" role="status">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+
+        <!-- Suggestion Chips -->
+        <div class="suggestions" id="suggestions" role="list" aria-label="Suggested questions">
+          <!-- Filled by JS -->
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area" role="form" aria-label="Chat input">
+          <div class="chat-input-wrapper">
+            <textarea
+              id="chat-input"
+              placeholder="Ask anything — in any language… ⚽"
+              rows="1"
+              aria-label="Type your message"
+              autocomplete="off"
+              spellcheck="true"
+            ></textarea>
+          </div>
+          <button
+            id="send-btn"
+            class="send-btn"
+            aria-label="Send message"
+            title="Send (Enter)"
+          >➤</button>
+        </div>
+      </div>
+
+      <!-- Tabs Row -->
+      <div class="tabs-row" role="tablist" aria-label="Stadium tools">
+        <button
+          class="tab-btn active"
+          data-tab="navigation"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-navigation"
+          id="tab-nav-btn"
+        >
+          🧭 Navigation
+        </button>
+        <button
+          class="tab-btn"
+          data-tab="sustainability"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-sustainability"
+          id="tab-sustain-btn"
+        >
+          🌱 Sustainability
+        </button>
+      </div>
+
+      <!-- Navigation Tab -->
+      <div
+        class="tab-content active"
+        data-tab="navigation"
+        id="tab-navigation"
+        role="tabpanel"
+        aria-labelledby="tab-nav-btn"
+      >
+        <div class="nav-panel">
+          <h2 style="margin-bottom:16px;">🧭 Smart Stadium Navigation</h2>
+
+          <div class="nav-inputs">
+            <div class="input-group">
+              <label for="from-input">📍 Starting Location</label>
+              <input
+                type="text"
+                id="from-input"
+                class="nav-input"
+                placeholder="e.g. Gate A, Parking Lot B, Metro Exit"
+                value="Gate A — Main Entrance"
+                aria-label="Starting location"
+              />
+            </div>
+
+            <div class="input-group">
+              <label for="to-input">🎯 Destination</label>
+              <input
+                type="text"
+                id="to-input"
+                class="nav-input"
+                placeholder="e.g. Section 214 Row G, VIP Lounge, First Aid"
+                aria-label="Destination"
+              />
+            </div>
+
+            <!-- Quick fill buttons -->
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="suggestion-chip quick-loc" data-to="Section 114, Row D, Seat 7" aria-label="Go to Section 114">🏟️ Sec. 114</button>
+              <button class="suggestion-chip quick-loc" data-to="Section 214, Row G, Seat 12" aria-label="Go to Section 214">🏟️ Sec. 214</button>
+              <button class="suggestion-chip quick-loc" data-to="First Aid Station Level 1" aria-label="Go to First Aid">🩺 First Aid</button>
+              <button class="suggestion-chip quick-loc" data-to="VIP Lounge West" aria-label="Go to VIP Lounge">⭐ VIP Lounge</button>
+            </div>
+
+            <!-- Accessibility toggle -->
+            <div class="a11y-toggle" role="group" aria-label="Accessibility route toggle">
+              <div
+                class="toggle-switch"
+                id="a11y-toggle"
+                role="switch"
+                aria-checked="false"
+                aria-label="Accessibility route"
+                tabindex="0"
+              >
+                <div class="toggle-knob"></div>
+              </div>
+              <span>♿ Accessibility route (elevators & ramps)</span>
+            </div>
+          </div>
+
+          <button class="primary-btn" id="navigate-btn" aria-label="Get navigation directions">
+            🧭 Get Directions
+          </button>
+
+          <!-- Directions Output -->
+          <div class="nav-directions" id="nav-directions" role="region" aria-label="Navigation directions">
+            <div id="steps-container"></div>
+            <div class="nav-tip" id="nav-tip"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sustainability Tab -->
+      <div
+        class="tab-content"
+        data-tab="sustainability"
+        id="tab-sustainability"
+        role="tabpanel"
+        aria-labelledby="tab-sustain-btn"
+      >
+        <div class="sustain-panel">
+          <h2 style="margin-bottom:4px;">🌱 Match Day Sustainability</h2>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">
+            Live environmental metrics for today's match
+          </p>
+
+          <div class="sustain-grid" id="sustain-grid">
+            <!-- Filled by JS -->
+            <div class="sustain-card skeleton" style="height:100px;"></div>
+            <div class="sustain-card skeleton" style="height:100px;"></div>
+            <div class="sustain-card skeleton" style="height:100px;"></div>
+            <div class="sustain-card skeleton" style="height:100px;"></div>
+          </div>
+
+          <div class="progress-bar-wrap" style="margin-top:18px;">
+            <div class="progress-label">
+              <span>🎯 FIFA 2030 Green Goal Progress</span>
+              <span id="progress-pct" aria-live="polite">—</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================
+         RIGHT SIDEBAR — Crowd Dashboard
+         ========================================== -->
+    <aside class="sidebar-right" aria-label="Crowd management dashboard">
+
+      <!-- Crowd Density Panel -->
+      <div class="crowd-panel" role="region" aria-label="Real-time crowd density">
+        <div class="panel-header">
+          <span class="panel-title">Crowd Density</span>
+          <div class="refresh-indicator" aria-label="Auto-refreshing data">
+            <div class="refresh-spinner" aria-hidden="true"></div>
+            Live
+          </div>
+        </div>
+
+        <!-- Overall density ring -->
+        <div class="density-overview">
+          <div class="density-ring" role="img" aria-label="Overall stadium density gauge">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="density-ring-bg" cx="50" cy="50" r="38" />
+              <circle class="density-ring-fill" id="density-ring-fill" cx="50" cy="50" r="38"
+                stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+            </svg>
+            <div class="density-pct">
+              <span class="density-number" id="density-number">—</span>
+              <span class="density-label-sm">capacity</span>
+            </div>
+          </div>
+          <div class="density-phase" id="density-phase" aria-live="polite">Loading…</div>
+        </div>
+
+        <!-- Zone list -->
+        <div class="zone-list" id="zone-list" role="list" aria-label="Zone density breakdown">
+          <!-- Loading skeletons -->
+          <div class="zone-item skeleton" style="height:32px;"></div>
+          <div class="zone-item skeleton" style="height:32px;margin-top:6px;"></div>
+          <div class="zone-item skeleton" style="height:32px;margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <!-- Active Alerts Panel -->
+      <div class="alerts-panel" role="region" aria-label="Operational alerts" aria-live="polite">
+        <div class="panel-header">
+          <span class="panel-title">Active Alerts</span>
+        </div>
+        <div id="alerts-list">
+          <div class="alert-item INFO">⏳ Loading alerts...</div>
+        </div>
+      </div>
+
+      <!-- AI Recommendation Panel -->
+      <div class="ai-reco-panel" role="region" aria-label="AI operational recommendation">
+        <div class="ai-reco-header">
+          <div class="ai-reco-icon" aria-hidden="true">🤖</div>
+          <div>
+            <div class="ai-reco-title">AI Recommendation</div>
+            <div class="ai-reco-subtitle">Gemini-powered analysis</div>
+          </div>
+        </div>
+        <div class="ai-reco-text" id="ai-reco-text" aria-live="polite">
+          ⏳ Generating AI recommendation…
+        </div>
+        <button
+          class="ai-reco-refresh-btn"
+          id="reco-refresh-btn"
+          aria-label="Refresh AI recommendation"
+        >
+          🔄 Refresh Recommendation
+        </button>
+      </div>
+
+    </aside>
+
+  </main>
+</div>
+
+<!-- ============================================================
+     EMERGENCY BROADCAST FAB + MODAL
+     ============================================================ -->
+<button
+  class="fab-emergency"
+  id="fab-emergency"
+  aria-label="Open emergency broadcast panel"
+  aria-haspopup="dialog"
+>
+  🚨
+  <span class="fab-tooltip" aria-hidden="true">Emergency Broadcast</span>
+</button>
+
+<!-- Modal Overlay -->
+<div
+  class="modal-overlay"
+  id="modal-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-title"
+  aria-describedby="modal-desc"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-title">🚨 Emergency Broadcast</div>
+        <div class="modal-subtitle" id="modal-desc">
+          Broadcast multilingual alerts to all stadium zones
+        </div>
+      </div>
+      <button
+        class="modal-close"
+        id="modal-close"
+        aria-label="Close emergency broadcast panel"
+      >✕</button>
+    </div>
+
+    <!-- Alert text -->
+    <label for="alert-text" style="font-size:0.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:8px;">
+      Alert Message (English)
+    </label>
+    <textarea
+      id="alert-text"
+      class="modal-textarea"
+      placeholder="Type your emergency message here…"
+      aria-label="Emergency alert message in English"
+    >Please proceed to the nearest exit in a calm and orderly manner. Emergency services are on site.</textarea>
+
+    <!-- Language selection -->
+    <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">
+      Broadcast Languages
+    </p>
+    <div class="lang-chips" role="group" aria-label="Select broadcast languages">
+      <button class="lang-chip selected" data-lang="Spanish" aria-pressed="true">🇪🇸 Spanish</button>
+      <button class="lang-chip selected" data-lang="French" aria-pressed="true">🇫🇷 French</button>
+      <button class="lang-chip" data-lang="Portuguese" aria-pressed="false">🇧🇷 Portuguese</button>
+      <button class="lang-chip" data-lang="Arabic" aria-pressed="false">🇸🇦 Arabic</button>
+      <button class="lang-chip" data-lang="German" aria-pressed="false">🇩🇪 German</button>
+      <button class="lang-chip" data-lang="Italian" aria-pressed="false">🇮🇹 Italian</button>
+      <button class="lang-chip" data-lang="Japanese" aria-pressed="false">🇯🇵 Japanese</button>
+      <button class="lang-chip" data-lang="Korean" aria-pressed="false">🇰🇷 Korean</button>
+    </div>
+
+    <!-- Translate preview -->
+    <button class="primary-btn" id="translate-btn" style="margin-bottom:12px;" aria-label="Preview translation">
+      🌐 Preview Translation
+    </button>
+
+    <div class="translated-preview" id="translated-preview" role="region" aria-live="polite">
+      <label id="translated-lang">Translation Preview</label>
+      <p id="translated-text"></p>
+    </div>
+
+    <!-- Broadcast -->
+    <button
+      class="broadcast-btn"
+      id="broadcast-btn"
+      aria-label="Broadcast emergency alert to all selected channels"
+    >
+      📢 Broadcast Alert Now
+    </button>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast" role="alert" aria-live="assertive"></div>
+
+<!-- JavaScript -->
+<script src="app.js"></script>
+
+</body>
+</html>
